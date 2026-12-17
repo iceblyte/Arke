@@ -20,6 +20,9 @@ GPU 렌더링, Rust로 작성, 작은 exe 하나.</p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <b>한국어</b></p>
 
+> [!NOTE]
+> 이 포크는 Windows x64 포터블 빌드만 배포합니다. 다운로드, Scoop 설치, 데이터 경로 및 업데이트 방식은 [README.md](README.md) / [README.zh-CN.md](README.zh-CN.md)를 참고하세요. 아래 내용은 원본 Arke를 설명합니다.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="미리 보기 창과 바로 가기 메뉴가 열린 폴더를 표시하는 Arke">

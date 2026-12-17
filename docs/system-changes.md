@@ -4,18 +4,33 @@ Nothing unless you ask. This page lists what each choice changes and how it is u
 
 ## Files and shortcuts
 
-- Settings live in `%APPDATA%\Arke`; the search index, the log and downloaded updates in
-  `%LOCALAPPDATA%\Arke`.
-- "Start when I sign in to Windows" is a shortcut in your Startup folder, and "Show Arke in the Start
-  menu" one in your Start menu folder.
-- Passwords for SFTP and WebDAV locations go to Windows Credential Manager, and only when you tick
-  "Remember".
+- Installed (non-portable) builds keep settings in `%APPDATA%\Arke`; the search index, the log and
+  downloaded updates live in `%LOCALAPPDATA%\Arke`.
+- **Green portable build** (`portable` marker beside `arke.exe`): settings, logs, search index,
+  caches, temporary files and downloaded updates stay in the `data` folder next to `arke.exe`.
+  Deleting the folder removes Arke and its data. No Start menu shortcut, folder handler, search
+  service, jump list, Credential Manager entry or registry Run value is written, and SFTP/WebDAV
+  "Remember" is disabled. Settings › General › Temporary files clears `data\temp` (remote previews,
+  hand-off list files and drop scratch files) and skips files in use.
+- **Scoop build**: the manifest uses `persist: data`, so the same `data` folder is linked to
+  `%USERPROFILE%\scoop\persist\arke\data` (or the `persist` folder of a custom Scoop root) and
+  survives `scoop update`. The manifest's `shortcuts` entry creates `Arke.lnk` in the `Scoop Apps`
+  Start menu folder; `scoop uninstall` removes it. The built-in update check detects Scoop and only
+  points to `scoop update arke`.
+- "Start when I sign in to Windows" is a shortcut (`Arke.lnk`) in your Startup folder in both
+  portable and installed builds; it never uses the registry. In portable and Scoop builds it is
+  optional in Settings and removed by `scoop uninstall`'s `pre_uninstall` cleanup for Scoop.
+- "Show Arke in the Start menu" is a shortcut in your Start menu folder for installed builds.
+- Passwords for SFTP and WebDAV locations go to Windows Credential Manager only in installed builds
+  and only when you tick "Remember"; portable mode uses no Credential Manager.
 
 ## The installer
 
-The installer, if you use it, adds the uninstall entry Windows lists in Settings › Apps, for your
-account, or for all users when you install it there. Only an all-users install asks for administrator
-approval; it also writes the COM class described below.
+This fork does not publish an installer; it distributes the Windows x64 portable archive and Scoop
+manifest. Upstream installer details remain in [Koimsurai/Arke](https://github.com/Koimsurai/Arke).
+If an upstream installer is used, it adds the uninstall entry Windows lists in Settings › Apps, for
+your account, or for all users when you install it there. Only an all-users install asks for
+administrator approval; it also writes the COM class described below.
 
 ## The search service
 
@@ -84,22 +99,31 @@ Add New › Application, choose Arke, and give it Meta+E.
 
 Arke goes online only to check GitHub for a new version (about once an hour, can be turned off in
 Settings › About and updates), to download one, and to reach the network shares, SFTP and WebDAV
-locations you open yourself.
+locations you open yourself. In this fork, portable copies check the `arke-v<version>` releases in
+`iceblyte/portable-releases` and download `arke-v<version>-windows-x64.zip` plus `SHA256SUMS.txt`;
+the archive is verified against that SHA-256 before `arke.exe` is replaced. Scoop installs do not
+download updates from inside the app and only point to `scoop update arke`.
 
 If GitHub is slow or blocked where you are, Settings › About and updates › Download route sends update
 checks and downloads through a mirror (an `https://` address put in front of GitHub's) or an HTTP
 proxy (`host:port`) you choose. Arke ships none of its own and uses one only if you type it in.
 Whoever runs it sees your IP address and which Arke version you check for or download; nothing else
-goes through it. When it fails, Arke asks GitHub directly and says so under the setting. Arke installs
-only downloads signed with its own key, so a mirror or proxy can't slip in a changed or older version.
+goes through it. When it fails, Arke asks GitHub directly and says so under the setting. Upstream
+installs verify downloads with Arke's own update key; fork portable builds verify the published
+SHA-256 checksum.
 
 ## Removing Arke
 
-Settings › About and updates › **Remove Arke from this PC**. It turns off "Open folders in Arke" and
-puts the previous folder handler back, removes the search service if you installed it (Windows asks
-for administrator approval for that part), the shortcuts, saved SFTP and WebDAV passwords, the jump
-list, `%LOCALAPPDATA%\Arke`, `%APPDATA%\Arke` (unless you tick "Keep my settings") and finally the exe
-itself, then shows what it removed.
+For a **green portable copy**, turn off Settings › Start when I sign in to Windows if you enabled it
+(removing the `Arke.lnk` shortcut from your Startup folder) and delete the folder containing
+`arke.exe` and `data`. For **Scoop**, run `scoop uninstall iceblyte/arke`; the manifest removes the
+Startup shortcut and Scoop removes the `Scoop Apps` shortcut and asks about persisted data.
+
+For installed builds, Settings › About and updates › **Remove Arke from this PC** turns off "Open
+folders in Arke" and puts the previous folder handler back, removes the search service if you
+installed it (Windows asks for administrator approval for that part), the shortcuts, saved SFTP and
+WebDAV passwords, the jump list, `%LOCALAPPDATA%\Arke`, `%APPDATA%\Arke` (unless you tick "Keep my
+settings") and finally the exe itself, then shows what it removed.
 
 From a terminal or a script: `arke --uninstall`, with `--keep-settings`, `--quiet` (no dialogs, only
 the administrator prompt) or `--dry-run` (only lists what it would remove). Installed with Scoop?

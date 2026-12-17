@@ -20,6 +20,9 @@ GPU 繪製，用 Rust 寫成，只有一個小小的執行檔。</p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <b>繁體中文</b> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
+> [!NOTE]
+> 本分支只發布 Windows x64 綠色可攜版；下載、Scoop 安裝、資料路徑與內建更新改為請求 `iceblyte/portable-releases` 的差異請見 [README.zh-CN.md](README.zh-CN.md) 或 [README.md](README.md)。以下其餘內容說明上游 Arke 功能。
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke 開著預覽窗格和右鍵選單的資料夾">

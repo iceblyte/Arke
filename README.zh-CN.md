@@ -6,8 +6,8 @@
 GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
 
 <p align="center">
-  <a href="https://github.com/Koimsurai/Arke/releases"><img src="https://img.shields.io/github/v/release/Koimsurai/Arke?label=version&color=c2410c" alt="最新版本"></a>
-  <a href="https://github.com/Koimsurai/Arke/stargazers"><img src="https://img.shields.io/github/stars/Koimsurai/Arke?style=flat&label=stars&color=c2410c" alt="GitHub 星标数"></a>
+  <a href="https://github.com/iceblyte/portable-releases/releases/tag/arke-v0.13.2"><img src="https://img.shields.io/badge/version-0.13.2-c2410c" alt="Fork 便携版发布"></a>
+  <a href="https://github.com/iceblyte/Arke/stargazers"><img src="https://img.shields.io/github/stars/iceblyte/Arke?style=flat&label=stars&color=c2410c" alt="GitHub 星标数"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-c2410c" alt="Windows 10 和 11">
   <a href="#linux-预览版"><img src="https://img.shields.io/badge/Linux-beta-c2410c" alt="Linux 测试版"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-c2410c" alt="AGPL-3.0"></a>
@@ -29,19 +29,19 @@ GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
 
 ### 下载
 
-| | x64 | ARM64 |
-| --- | --- | --- |
-| **安装版** | [arke-setup.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-setup.exe) | [arke-arm64-setup.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-arm64-setup.exe) |
-| **便携版** | [arke.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke.exe) | [arke-arm64.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-arm64.exe) |
+| | Windows x64 |
+| --- | --- |
+| **便携版** | [arke-v0.13.2-windows-x64.zip](https://github.com/iceblyte/portable-releases/releases/download/arke-v0.13.2/arke-v0.13.2-windows-x64.zip) |
+| **源码** | [arke-v0.13.2-source.zip](https://github.com/iceblyte/portable-releases/releases/download/arke-v0.13.2/arke-v0.13.2-source.zip) |
 
-不确定选哪个？大多数电脑是 x64。
+本分支只发布 Windows x64 绿色便携版（不提供安装版和 ARM64 构建）。
 
-[所有版本](https://github.com/Koimsurai/Arke/releases) · [Scoop](#安装) · [Linux 预览版](#linux-预览版)
+[Fork 发布](https://github.com/iceblyte/portable-releases/releases/tag/arke-v0.13.2) · [溯源信息](https://github.com/iceblyte/portable-releases/blob/main/apps/arke/PROVENANCE.md) · [Scoop](#安装) · [Linux 预览版（上游）](#linux-预览版)
 
 </div>
 
 > [!IMPORTANT]
-> Arke 只在 [GitHub Releases](https://github.com/Koimsurai/Arke/releases) 和 [Scoop bucket](https://github.com/Koimsurai/scoop-bucket) 发布，[SourceForge](https://sourceforge.net/projects/arke/) 上有镜像。其他下载站都不是我经营的，上面的文件也和官方版本不一致；`arke-explorer.com` 和 `github.com/arke-file-explorer` [提供的文件带有木马](https://github.com/Koimsurai/Arke/issues/1034)。每个版本都附有 SHA-256 校验值可以核对；官方的 Arke 第一次启动时也不会要求管理员权限。
+> 本仓库是 [Koimsurai/Arke](https://github.com/Koimsurai/Arke) 的 fork，维护于 [iceblyte/Arke](https://github.com/iceblyte/Arke)。便携版产物、SHA-256 校验值、溯源信息和 AGPL-3.0 对应源码归档存放在 [iceblyte/portable-releases](https://github.com/iceblyte/portable-releases)；Scoop 清单位于 [iceblyte/scoop-bucket](https://github.com/iceblyte/scoop-bucket)。Arke 第一次启动时不会要求管理员权限。
 
 <table align="center">
   <tr>
@@ -110,29 +110,21 @@ GPU 渲染，用 Rust 写成，只有一个小小的 exe。</p>
 
 ## 安装
 
-两种下载是同一个 Arke，功能和更新方式都一样：
+本分支提供 Windows x64 绿色便携版压缩包。解压 `arke-v0.13.2-windows-x64.zip` 后直接运行 `arke.exe`，无需安装程序，也不需要管理员权限。
 
-- **安装版**：添加到开始菜单和“设置 › 应用”。装给自己的账户不需要管理员批准，也可以装给所有用户。
-- **便携版**：只有一个 exe，放在哪个文件夹都能运行。要删除就用 设置 › 关于与更新 › **从这台电脑卸载 Arke**。
-
-用 [Scoop](https://scoop.sh) 安装，之后也由它负责更新：
+- **绿色便携版**：压缩包可放在任意文件夹。`arke.exe` 旁的 `portable` 标记会让设置、日志、搜索索引、缓存、临时文件和下载的更新都留在 exe 同级的 `data\` 目录内，删除文件夹即卸载并清除数据。便携模式不会写入开始菜单快捷方式、文件夹接管、搜索服务、跳转列表、Windows 凭据管理器或注册表 Run 项，SFTP/WebDAV 的“记住密码”也会关闭。开机自启可在设置中开启，通过 Startup 文件夹中的 `Arke.lnk` 快捷方式实现，不写注册表。设置 › 通用 › 临时文件可以清理 `data\temp`。内置更新会向 `iceblyte/portable-releases` 查找新的 `arke-v<版本>` 归档，校验 `SHA256SUMS.txt` 后在重启时替换 `arke.exe` 并保留 `data`。
+- **Scoop**：安装后会在 `Scoop Apps` 中创建开始菜单快捷方式，数据存放在 Scoop 的 persist 目录（`%USERPROFILE%\scoop\persist\arke\data`）：
 
 ```bash
-scoop bucket add arke https://github.com/Koimsurai/scoop-bucket
-scoop install arke/arke
+scoop bucket add iceblyte https://github.com/iceblyte/scoop-bucket
+scoop install iceblyte/arke
 ```
 
-Arke 大约每小时向 GitHub 检查一次新版本，而且只安装用自己密钥签名过的文件。exe 没有 Windows 的代码签名，第一次运行时 SmartScreen 可能会让你确认。
+使用 `scoop update arke` 更新。内置检查更新识别到 Scoop 安装后只提示执行该命令。exe 没有 Windows 代码签名，第一次运行时 SmartScreen 可能会让你确认；请用 `SHA256SUMS.txt` 核对下载文件，或从源码自行构建。
 
 ### Linux 预览版
 
-Arke 也能在 Linux 上运行，目前是随候选版（RC）发布的预览版，支持 X11 和 Wayland、x86_64 和 ARM64。下面的命令会装到你的主目录，不需要 root：
-
-```bash
-curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh
-```
-
-[安装包、支持的发行版和目前可用的功能](https://github.com/Koimsurai/Arke/issues/65)（英文）
+本分支只发布 Windows x64 构建。上游 Linux 预览版请见 [Koimsurai/Arke](https://github.com/Koimsurai/Arke/issues/65)。
 
 ## 常见问题
 
@@ -146,14 +138,14 @@ curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh
 <details>
 <summary><b>它会改动我的系统吗？怎么移除？</b></summary>
 
-你不要求就不会。安装程序、可选的搜索服务和可选的“用 Arke 打开文件夹”设置会写注册表，移除或关掉时都会还原。每个注册表项和文件都列在 [What Arke changes on your system](docs/system-changes.md)（英文）。用 设置 › 关于与更新 › **从这台电脑卸载 Arke** 就能全部移除。
+你不要求就不会。便携模式下 Arke 只写入自身 `data` 文件夹；可选的开机自启设置只会在 Startup 文件夹增加一个 `Arke.lnk` 快捷方式，不写注册表。便携模式下文件夹接管、搜索服务和开始菜单快捷方式保持关闭。[What Arke changes on your system](docs/system-changes.md)（英文）列出了每个文件和设置。移除便携版时关闭开机自启并删除文件夹即可；Scoop 安装版请使用 `scoop uninstall iceblyte/arke`。
 
 </details>
 
 <details>
 <summary><b>为什么 SmartScreen 或杀毒软件会警告？</b></summary>
 
-exe 没有代码签名，新的未签名 exe 在 SmartScreen 那里没有信誉。每个版本都附 SHA-256 校验值和 VirusTotal 扫描结果；`gh attestation verify arke-<版本>.exe -R Koimsurai/Arke` 可以确认 exe 是由这个仓库的发布流程构建的，你也可以从源代码自己编译。
+本分支的便携版 exe 没有 Windows 代码签名，新的未签名 exe 在 SmartScreen 那里没有信誉。每个发布版本都提供 `SHA256SUMS.txt` 和对应源码归档；可以核对下载 zip 的 SHA-256，或从源代码自行构建。
 
 有些杀毒软件会拦截每个新版本，直到你允许为止。如果更新后新版本被拦截，Arke 会换回你原来的版本并告诉你；允许 `arke.exe` 后再更新一次即可。
 
@@ -182,7 +174,7 @@ Linux 已经有[预览版](#linux-预览版)。macOS 版会晚一些：第一轮
 
 ## 反馈
 
-**设置 › 关于与更新 › 反馈问题** 会填好版本信息、主要设置和最近的日志，账户、计算机、服务器和文件名都会先去掉。另外也会附上 Arke 的安装方式（文件夹名称去掉）和内存用量、Windows 安全中心列出的杀毒软件及是否开启、杀毒的文件系统筛选器，以及每个磁盘的类型、文件系统、是否为 Dev Drive、BitLocker 是否锁定和剩余空间（卷标去掉）。发送前会先看到完整内容。如果 Arke 打不开，日志文件在 `%LOCALAPPDATA%\Arke\arke.log`。想法和翻译用词的指正也欢迎提交 [issue](https://github.com/Koimsurai/Arke/issues)。
+**设置 › 关于与更新 › 反馈问题** 会填好版本信息、主要设置和最近的日志，账户、计算机、服务器和文件名都会先去掉。另外也会附上 Arke 的安装方式（文件夹名称去掉）和内存用量、Windows 安全中心列出的杀毒软件及是否开启、杀毒的文件系统筛选器，以及每个磁盘的类型、文件系统、是否为 Dev Drive、BitLocker 是否锁定和剩余空间（卷标去掉）。发送前会先看到完整内容。如果 Arke 打不开，便携版的日志在 `arke.exe` 旁的 `data\arke.log`，Scoop 安装版在 `persist\arke\data\arke.log`（其他安装方式在 `%LOCALAPPDATA%\Arke\arke.log`）。想法和翻译用词的指正也欢迎提交 [issue](https://github.com/iceblyte/Arke/issues)。
 
 ## 支持 Arke
 
@@ -193,20 +185,20 @@ Arke 免费、开源，没有付费版，所有功能每个人都能用。如果
 需要 Windows 10 或 11、MSVC 生成工具和 rustup。
 
 ```bash
-cargo arke                     # run
-cargo nextest run --workspace  # tests
+cargo arke                             # 运行
+cargo nextest run --workspace          # 测试
+powershell -File deploy/package-windows-portable.ps1  # 生成 Windows x64 便携版 zip 和源码归档
 ```
 
-开发约定和发版流程见 [CONTRIBUTING.md](CONTRIBUTING.md)，代码结构见 [docs/architecture.md](docs/architecture.md)（均为英文）。
+便携版 zip 的版本号来自 `Cargo.toml` 的 `[workspace.package].version`。开发约定和发版流程见 [CONTRIBUTING.md](CONTRIBUTING.md)，代码结构见 [docs/architecture.md](docs/architecture.md)（均为英文）。
 
 ## 代码签名政策
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
-[SignPath Foundation](https://signpath.org/)（由 SignPath.io 免费提供代码签名，证书由 SignPath Foundation 颁发）。提交、审查与批准：[Koimsurai](https://github.com/Koimsurai)。只有本仓库的 GitHub Actions 发版流程从 tag 构建出的 exe 会被签名，并且每个版本签名前都经过人工批准。
+本分支发布的便携版构建没有 Windows 代码签名。请用发布中的 `SHA256SUMS.txt` 核对下载文件，或从源码自行构建；上游项目的签名政策请见 [Koimsurai/Arke](https://github.com/Koimsurai/Arke)。
 
 ## 隐私
 
-Arke 不会收集或发送任何关于你或你的文件的数据。它只会在这些时候联网：到 GitHub 检查新版本（可以关闭）、下载新版，以及连接到你自己打开的网络位置（[详细说明](docs/system-changes.md#network-access)，英文）。
+Arke 不会收集或发送任何关于你或你的文件的数据。它只会在这些时候联网：到 GitHub 检查新版本（可以关闭）、下载新版，以及连接到你自己打开的网络位置（[详细说明](docs/system-changes.md#network-access)，英文）。本分支便携版会检查 `iceblyte/portable-releases`，Scoop 安装版通过 `scoop update arke` 更新。
 
 ## 致谢
 

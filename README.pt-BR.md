@@ -20,6 +20,9 @@ Renderizado pela GPU, escrito em Rust, um único exe pequeno.</p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <b>Português (Brasil)</b> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
+> [!NOTE]
+> Este fork distribui apenas a versão portátil para Windows x64. Veja [README.md](README.md) / [README.zh-CN.md](README.zh-CN.md) para download, Scoop, caminhos de dados e atualizações; o restante descreve o Arke original.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke exibindo uma pasta com o painel de visualização e o menu de contexto">

@@ -6,8 +6,8 @@
 GPU-rendered, written in Rust, one small exe.</p>
 
 <p align="center">
-  <a href="https://github.com/Koimsurai/Arke/releases"><img src="https://img.shields.io/github/v/release/Koimsurai/Arke?label=version&color=c2410c" alt="Latest release"></a>
-  <a href="https://github.com/Koimsurai/Arke/stargazers"><img src="https://img.shields.io/github/stars/Koimsurai/Arke?style=flat&label=stars&color=c2410c" alt="GitHub stars"></a>
+  <a href="https://github.com/iceblyte/portable-releases/releases/tag/arke-v0.13.2"><img src="https://img.shields.io/badge/version-0.13.2-c2410c" alt="Fork portable release"></a>
+  <a href="https://github.com/iceblyte/Arke/stargazers"><img src="https://img.shields.io/github/stars/iceblyte/Arke?style=flat&label=stars&color=c2410c" alt="GitHub stars"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-c2410c" alt="Windows 10 and 11">
   <a href="#linux-preview"><img src="https://img.shields.io/badge/Linux-beta-c2410c" alt="Linux beta"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-c2410c" alt="AGPL-3.0"></a>
@@ -29,19 +29,19 @@ GPU-rendered, written in Rust, one small exe.</p>
 
 ### Download
 
-| | x64 | ARM64 |
-| --- | --- | --- |
-| **Installer** | [arke-setup.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-setup.exe) | [arke-arm64-setup.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-arm64-setup.exe) |
-| **Portable** | [arke.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke.exe) | [arke-arm64.exe](https://github.com/Koimsurai/Arke/releases/latest/download/arke-arm64.exe) |
+| | Windows x64 |
+| --- | --- |
+| **Portable** | [arke-v0.13.2-windows-x64.zip](https://github.com/iceblyte/portable-releases/releases/download/arke-v0.13.2/arke-v0.13.2-windows-x64.zip) |
+| **Source** | [arke-v0.13.2-source.zip](https://github.com/iceblyte/portable-releases/releases/download/arke-v0.13.2/arke-v0.13.2-source.zip) |
 
-Not sure which one? Most PCs are x64.
+This fork publishes the portable Windows x64 build only (no installer or ARM64 build).
 
-[All releases](https://github.com/Koimsurai/Arke/releases) · [Scoop](#install) · [Linux preview](#linux-preview)
+[Fork release](https://github.com/iceblyte/portable-releases/releases/tag/arke-v0.13.2) · [Provenance](https://github.com/iceblyte/portable-releases/blob/main/apps/arke/PROVENANCE.md) · [Scoop](#install) · [Linux preview (upstream)](#linux-preview)
 
 </div>
 
 > [!IMPORTANT]
-> Arke is published only here on [GitHub Releases](https://github.com/Koimsurai/Arke/releases) and through the [Scoop bucket](https://github.com/Koimsurai/scoop-bucket), with a mirror on [SourceForge](https://sourceforge.net/projects/arke/). Other download sites aren't run by me, and their files don't match the official releases; `arke-explorer.com` and `github.com/arke-file-explorer` [serve malware](https://github.com/Koimsurai/Arke/issues/1034). Every release lists SHA-256 checksums to check against, and Arke never asks for administrator rights when it first starts.
+> This repository is a fork of [Koimsurai/Arke](https://github.com/Koimsurai/Arke) maintained at [iceblyte/Arke](https://github.com/iceblyte/Arke). Portable builds, SHA-256 checksums, provenance and the AGPL-3.0 corresponding source archive live in [iceblyte/portable-releases](https://github.com/iceblyte/portable-releases); the Scoop manifest lives in [iceblyte/scoop-bucket](https://github.com/iceblyte/scoop-bucket). Arke never asks for administrator rights when it first starts.
 
 <table align="center">
   <tr>
@@ -122,33 +122,34 @@ If Arke is useful to you, a ⭐ on GitHub helps other people find it.
 
 ## Install
 
-Both downloads are the same Arke, with the same features and updates:
+This fork ships a portable Windows x64 archive. Unzip `arke-v0.13.2-windows-x64.zip` and run
+`arke.exe`; no installer or administrator rights are needed.
 
-- **Installer**: adds Arke to the Start menu and to Settings › Apps, for your account without
-  administrator approval, or for all users.
-- **Portable**: a single exe that runs from any folder. Settings › About and updates › **Remove Arke
-  from this PC** removes it.
-
-With [Scoop](https://scoop.sh), which then keeps it up to date:
+- **Green portable**: keep the folder anywhere. The `portable` marker beside `arke.exe` keeps
+  settings, logs, search index, caches, temporary files and downloaded updates in `data\` next to
+  the exe. Deleting the folder removes Arke and its data. A portable copy writes no Start menu
+  shortcut, folder handler, search service, jump list, Credential Manager entry or registry Run
+  value; remembered SFTP/WebDAV passwords are disabled. Start at Windows sign-in is available in
+  Settings and creates a shortcut (`Arke.lnk`) in the Startup folder, not the registry. Settings ›
+  General › Temporary files clears `data\temp` when you want to reclaim space. Built-in updates
+  check `iceblyte/portable-releases` for a newer `arke-v<version>` archive, verify `SHA256SUMS.txt`
+  and replace `arke.exe` on restart while keeping `data`.
+- **Scoop**: creates the Start menu shortcut in `Scoop Apps` and keeps data in Scoop's `persist`
+  folder (`%USERPROFILE%\scoop\persist\arke\data`):
 
 ```bash
-scoop bucket add arke https://github.com/Koimsurai/scoop-bucket
-scoop install arke/arke
+scoop bucket add iceblyte https://github.com/iceblyte/scoop-bucket
+scoop install iceblyte/arke
 ```
 
-Arke checks GitHub for a new version about once an hour and installs only files signed with its own
-key. The exes aren't code-signed for Windows, so SmartScreen may ask for confirmation the first time.
+Update with `scoop update arke`. The built-in update check detects Scoop installs and only points
+to that command. The exes aren't code-signed for Windows, so SmartScreen may ask for confirmation
+the first time; verify downloads against `SHA256SUMS.txt` or build from source.
 
 ### Linux preview
 
-Arke runs on Linux too, as a preview that comes with the release candidates for now: X11 and Wayland,
-x86_64 and ARM64. This installs it in your home folder, without root:
-
-```bash
-curl -fsSL https://github.com/Koimsurai/Arke/releases/latest/download/install.sh | sh
-```
-
-[Packages, distributions and what works so far](https://github.com/Koimsurai/Arke/issues/65)
+This fork publishes Windows x64 builds only. The upstream Linux preview is described in
+[Koimsurai/Arke](https://github.com/Koimsurai/Arke/issues/65).
 
 ## FAQ
 
@@ -163,20 +164,21 @@ network); using it, including inside a company, carries none.
 <details>
 <summary><b>What does it change on my system, and how do I remove it?</b></summary>
 
-Nothing unless you ask. The installer, the optional search service and the optional "Open folders in
-Arke" setting write to the registry, and each is undone when you remove it or turn it off.
-[What Arke changes on your system](docs/system-changes.md) lists every key and file. Settings › About
-and updates › **Remove Arke from this PC** removes it all.
+Nothing unless you ask. In portable mode Arke writes only inside its `data` folder; the optional
+Start at Windows sign-in setting adds one shortcut (`Arke.lnk`) in your Startup folder and no
+registry value. Folder handling, the search service and the Start menu shortcut stay off in portable
+mode. [What Arke changes on your system](docs/system-changes.md) lists every file and setting. To
+remove a portable copy, turn the setting off and delete the folder; with Scoop use
+`scoop uninstall iceblyte/arke`.
 
 </details>
 
 <details>
 <summary><b>Why does SmartScreen or my antivirus warn about it?</b></summary>
 
-The exes aren't code-signed, and a new unsigned exe has no reputation with SmartScreen. Each release
-comes with SHA-256 checksums and a VirusTotal scan, `gh attestation verify arke-<version>.exe -R
-Koimsurai/Arke` confirms that an exe was built by this repository's release workflow, and you can
-build it from source yourself.
+The fork's portable exe isn't code-signed for Windows, and a new unsigned exe has no reputation
+with SmartScreen. Each fork release publishes `SHA256SUMS.txt` and the corresponding source archive;
+compare the downloaded zip's SHA-256 with the checksum file or build it from source yourself.
 
 Some antivirus software blocks each new version until you allow it. If it stops the new version after
 an update, Arke puts the version you had back and says so; allow `arke.exe` and update again.
@@ -215,9 +217,11 @@ settings and the latest log lines, with your account, computer, server and file 
 Windows it also says how Arke is installed (folder names hidden) and its memory use, the antivirus
 products Windows Security lists and whether they are on, the antivirus file system filters, and each
 drive's type, file system, Dev Drive, BitLocker lock and free space (labels hidden). You see the exact
-text before anything is sent. If Arke won't start, the log is `%LOCALAPPDATA%\Arke\arke.log` (on
-Linux, `~/.local/state/arke/arke.log`). Ideas and wording corrections are welcome as
-[issues](https://github.com/Koimsurai/Arke/issues) too.
+text before anything is sent. If Arke won't start, the log is `data\arke.log` next to `arke.exe` in
+portable mode and in Scoop's `persist\arke\data` folder for Scoop installs (for other installs,
+`%LOCALAPPDATA%\Arke\arke.log`; on Linux, `~/.local/state/arke/arke.log`). Ideas and wording
+corrections are welcome as
+[issues](https://github.com/iceblyte/Arke/issues) too.
 
 ## Supporting Arke
 
@@ -232,26 +236,27 @@ and not supporting is completely fine.
 You need Windows 10 or 11, the MSVC build tools and rustup.
 
 ```bash
-cargo arke                     # run
-cargo nextest run --workspace  # tests
+cargo arke                             # run
+cargo nextest run --workspace          # tests
+powershell -File deploy/package-windows-portable.ps1  # Windows x64 portable zip + source archive
 ```
 
+The portable zip version comes from `Cargo.toml` `[workspace.package].version`.
 [CONTRIBUTING.md](CONTRIBUTING.md) has the conventions and the release process,
 [docs/architecture.md](docs/architecture.md) how the code is laid out.
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
-[SignPath Foundation](https://signpath.org/). Committers, reviewers and approvers:
-[Koimsurai](https://github.com/Koimsurai). Only exes built by this repository's release workflow on
-GitHub Actions from a tagged commit are signed, and each release is approved by hand before it is
-signed.
+Portable builds published by this fork are not code-signed for Windows. Verify downloads against
+`SHA256SUMS.txt` from the release or build from source; the upstream project describes its own
+signing policy in [Koimsurai/Arke](https://github.com/Koimsurai/Arke).
 
 ## Privacy
 
 Arke doesn't collect or send any data about you or your files. It goes online only to check GitHub for
 a new version (can be turned off), to download one, and to reach the network locations you open
-yourself ([details](docs/system-changes.md#network-access)).
+yourself ([details](docs/system-changes.md#network-access)). Fork portable builds check
+`iceblyte/portable-releases` and Scoop installs update through `scoop update arke`.
 
 ## Acknowledgements
 

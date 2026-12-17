@@ -20,6 +20,9 @@ Rendu par GPU, écrit en Rust, un seul petit exe.</p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <b>Français</b> · <a href="README.ko.md">한국어</a></p>
 
+> [!NOTE]
+> Cette bifurcation ne publie que la version portable Windows x64. Voir [README.md](README.md) / [README.zh-CN.md](README.zh-CN.md) pour le téléchargement, Scoop, les chemins de données et les mises à jour ; le reste décrit l'Arke d'origine.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke affichant un dossier avec le volet d'aperçu et son menu contextuel">

@@ -20,6 +20,9 @@
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja.md">日本語</a> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <b>Русский</b> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
+> [!NOTE]
+> Этот форк публикует только переносную сборку для Windows x64. Сведения о загрузке, установке через Scoop, путях данных и обновлениях — в [README.md](README.md) / [README.zh-CN.md](README.zh-CN.md); остальной текст описывает оригинальный Arke.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="Arke показывает папку с областью просмотра и контекстным меню">

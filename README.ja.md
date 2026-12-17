@@ -20,6 +20,9 @@ GPU レンダリング、Rust 製、小さな exe 1 つ。</p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <b>日本語</b> · <a href="README.de.md">Deutsch</a> · <a href="README.es.md">Español</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.ru.md">Русский</a> · <a href="README.fr.md">Français</a> · <a href="README.ko.md">한국어</a></p>
 
+> [!NOTE]
+> このフォークは Windows x64 のポータブル版のみを配布します。ダウンロード、Scoop インストール、データ保存先、更新先の違いは [README.md](README.md) / [README.zh-CN.md](README.zh-CN.md) を参照してください。以下の説明は上流の Arke についてです。
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.webp">
   <img src=".github/assets/hero.webp" alt="プレビュー ペインとコンテキスト メニューを表示してフォルダーを開いた Arke">
