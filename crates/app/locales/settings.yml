@@ -1733,17 +1733,53 @@ settings.last_tab_home:
   ko: "홈 열기"
   th: "เปิดหน้าแรก"
 settings.portable:
-  en: "Portable mode: everything stays in the data folder next to arke.exe, so the options that would write to Windows (Start menu, startup, folder handling, the search service) are off."
-  zh-TW: "可攜模式：所有檔案都放在 arke.exe 旁的 data 資料夾，所以會寫入 Windows 的選項（開始功能表、開機啟動、資料夾接管、搜尋服務）都已關閉。"
-  zh-CN: "便携模式：所有文件都放在 arke.exe 旁的 data 文件夹，所以会写入 Windows 的选项（开始菜单、开机启动、文件夹接管、搜索服务）都已关闭。"
-  de: "Portabler Modus: Alles bleibt im Ordner data neben arke.exe, daher sind die Optionen, die in Windows schreiben würden (Startmenü, Autostart, Ordnerübernahme, Suchdienst), aus."
-  es: "Modo portátil: todo queda en la carpeta data junto a arke.exe, así que las opciones que escribirían en Windows (menú Inicio, inicio automático, gestión de carpetas, servicio de búsqueda) están desactivadas."
-  pt-BR: "Modo portátil: tudo fica na pasta data ao lado do arke.exe, então as opções que gravariam no Windows (menu Iniciar, inicialização, tratamento de pastas, serviço de pesquisa) estão desativadas."
-  ja: "ポータブルモード: すべてのファイルは arke.exe の隣の data フォルダーに保存されるため、Windows に書き込む設定（スタートメニュー、自動起動、フォルダーの引き継ぎ、検索サービス）はオフです。"
-  ru: "Переносной режим: все хранится в папке данных рядом с arke.exe, поэтому параметры, которые записывали бы данные в Windows (меню «Пуск», автозапуск, обработка папок, служба поиска), отключены."
-  fr: "Mode portable : tout reste dans le dossier de données à côté d'arke.exe ; les options qui écriraient dans Windows (menu Démarrer, démarrage, gestion des dossiers, service de recherche) sont donc désactivées."
-  ko: "포터블 모드: 모든 파일이 arke.exe 옆의 data 폴더에 저장되므로 Windows에 기록하는 옵션(시작 메뉴, 시작 프로그램, 폴더 처리, 검색 서비스)은 꺼져 있습니다."
-  th: "โหมดพกพา: ทุกอย่างอยู่ในโฟลเดอร์ข้อมูลข้าง arke.exe ดังนั้นตัวเลือกที่จะเขียนลง Windows (เมนูเริ่ม การเริ่มต้นระบบ การจัดการโฟลเดอร์ บริการค้นหา) จึงปิดอยู่"
+  en: "Portable mode: settings, logs, caches and temporary files stay in the data folder next to arke.exe, so the Start menu shortcut, folder handling and the search service are off. Starting with Windows uses a shortcut in the Startup folder."
+  zh-TW: "可攜模式：設定、記錄、快取與暫存檔都放在 arke.exe 旁的 data 資料夾，因此開始功能表捷徑、資料夾接管與搜尋服務已關閉。開機啟動使用「啟動」資料夾中的捷徑。"
+  zh-CN: "便携模式：设置、日志、缓存与临时文件都放在 arke.exe 旁的 data 文件夹，因此开始菜单快捷方式、文件夹接管与搜索服务已关闭。开机自启使用“启动”文件夹中的快捷方式。"
+  de: "Portabler Modus: Einstellungen, Protokolle, Caches und temporäre Dateien bleiben im Ordner data neben arke.exe, daher sind Startmenü-Verknüpfung, Ordnerübernahme und Suchdienst aus. Der Autostart nutzt eine Verknüpfung im Ordner „Startup“."
+  es: "Modo portátil: los ajustes, registros, cachés y archivos temporales quedan en la carpeta data junto a arke.exe, así que el acceso directo del menú Inicio, la gestión de carpetas y el servicio de búsqueda están desactivados. El inicio con Windows usa un acceso directo en la carpeta Inicio."
+  pt-BR: "Modo portátil: configurações, logs, caches e arquivos temporários ficam na pasta data ao lado do arke.exe, então o atalho do menu Iniciar, o tratamento de pastas e o serviço de pesquisa estão desativados. A inicialização com o Windows usa um atalho na pasta Inicializar."
+  ja: "ポータブルモード: 設定、ログ、キャッシュ、一時ファイルはすべて arke.exe の隣の data フォルダーに保存されます。スタートメニューのショートカット、フォルダーの引き継ぎ、検索サービスはオフです。Windows の自動起動はスタートアップ フォルダーのショートカットを使います。"
+  ru: "Переносной режим: параметры, журналы, кэш и временные файлы хранятся в папке data рядом с arke.exe, поэтому ярлык меню «Пуск», обработка папок и служба поиска отключены. Автозапуск с Windows использует ярлык в папке «Автозагрузка»."
+  fr: "Mode portable : les paramètres, journaux, caches et fichiers temporaires restent dans le dossier data à côté d'arke.exe ; le raccourci du menu Démarrer, la gestion des dossiers et le service de recherche sont désactivés. Le démarrage avec Windows utilise un raccourci dans le dossier Démarrage."
+  ko: "포터블 모드: 설정, 로그, 캐시, 임시 파일이 모두 arke.exe 옆의 data 폴더에 저장되므로 시작 메뉴 바로 가기, 폴더 처리, 검색 서비스가 꺼져 있습니다. Windows 시작은 시작 프로그램 폴더의 바로 가기를 사용합니다."
+  th: "โหมดพกพา: การตั้งค่า บันทึก แคช และไฟล์ชั่วคราวทั้งหมดอยู่ในโฟลเดอร์ data ข้าง arke.exe ดังนั้นทางลัดเมนูเริ่ม การจัดการโฟลเดอร์ และบริการค้นหาจะปิดอยู่ การเริ่มต้นกับ Windows ใช้ทางลัดในโฟลเดอร์ Startup"
+settings.temp_files:
+  en: Temporary files
+  zh-TW: 暫存檔案
+  zh-CN: 临时文件
+  de: Temporäre Dateien
+  es: Archivos temporales
+  pt-BR: Arquivos temporários
+  ja: 一時ファイル
+  ru: "Временные файлы"
+  fr: Fichiers temporaires
+  ko: 임시 파일
+  th: ไฟล์ชั่วคราว
+settings.temp_files_desc:
+  en: "Remote previews and scratch files that Arke can rebuild"
+  zh-TW: "Arke 可重新產生的遠端預覽與暫存檔"
+  zh-CN: "Arke 可重新生成的远程预览与临时文件"
+  de: "Remote-Vorschauen und temporäre Dateien, die Arke neu anlegen kann"
+  es: "Vistas previas remotas y archivos temporales que Arke puede volver a crear"
+  pt-BR: "Prévias remotas e arquivos temporários que o Arke pode recriar"
+  ja: "Arke が再作成できるリモート プレビューと一時ファイル"
+  ru: "Удаленные предпросмотры и временные файлы, которые Arke может создать заново"
+  fr: "Aperçus distants et fichiers temporaires qu'Arke peut recréer"
+  ko: "Arke가 다시 만들 수 있는 원격 미리 보기 및 임시 파일"
+  th: "ตัวอย่างระยะไกลและไฟล์ชั่วคราวที่ Arke สร้างใหม่ได้"
+settings.clear_temp_files:
+  en: Clear temporary files
+  zh-TW: 清除暫存檔案
+  zh-CN: 清理临时文件
+  de: Temporäre Dateien löschen
+  es: Borrar archivos temporales
+  pt-BR: Limpar arquivos temporários
+  ja: 一時ファイルを削除
+  ru: "Очистить временные файлы"
+  fr: Vider les fichiers temporaires
+  ko: 임시 파일 지우기
+  th: ล้างไฟล์ชั่วคราว
 settings.sidebar_peek:
   en: Open the collapsed sidebar when the pointer rests at the window's left edge
   zh-TW: 滑鼠停在視窗左緣時展開收起的側邊欄

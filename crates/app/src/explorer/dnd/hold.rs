@@ -7,10 +7,11 @@
 //! they found the files gone.
 //!
 //! So dropped files under the temp folder are hard-linked into a folder of Arke's own,
-//! `%TEMP%\Arke drops\<n>`, before the drop returns: the same drive, so nothing is copied and
-//! it's instant whatever the size. The transfer then moves them from there, and the source can
-//! delete its own copies whenever it likes. Where links aren't possible (a drive without them),
-//! the file is copied instead. Files elsewhere are left as they are.
+//! `%TEMP%\Arke drops\<n>` (`data\temp\Arke drops\<n>` in portable mode), before the drop returns:
+//! the same drive, so nothing is copied and it's instant whatever the size. The transfer then
+//! moves them from there, and the source can delete its own copies whenever it likes. Where links
+//! aren't possible (a drive without them), the file is copied instead. Files elsewhere are left as
+//! they are.
 //!
 //! Others go on extracting after the drop returned (#1656). A link is the same file, so what is
 //! written later is in it too, but moved to another disk it ends at what was there by then. So the
@@ -62,7 +63,7 @@ impl Dropped {
 /// they are now).
 pub(crate) fn hold_temp_drop(paths: Vec<PathBuf>) -> (Vec<PathBuf>, bool) {
     let temp = std::env::temp_dir();
-    hold_in(paths, &temp, &drops_root(&temp))
+    hold_in(paths, &temp, &drops_root(&crate::paths::scratch_dir()))
 }
 
 /// Whether any of `paths` is in the temp folder, where such a program puts what it lets be
@@ -72,15 +73,16 @@ pub(crate) fn in_temp_folder<'a>(paths: impl IntoIterator<Item = &'a PathBuf>) -
     paths.into_iter().any(|p| is_within(p, &temp))
 }
 
-/// `%TEMP%\Arke drops`.
-fn drops_root(temp: &Path) -> PathBuf {
-    temp.join("Arke drops")
+/// Arke's drop folder: `Arke drops` under `scratch` (`%TEMP%` normally, `data\temp` in portable
+/// mode).
+fn drops_root(scratch: &Path) -> PathBuf {
+    scratch.join("Arke drops")
 }
 
-/// A new, empty folder of Arke's own in the temp folder to hold a drop in. Clears the ones
+/// A new, empty folder of Arke's own in the scratch folder to hold a drop in. Clears the ones
 /// finished transfers emptied.
 pub(crate) fn new_drop_folder() -> std::io::Result<PathBuf> {
-    let root = drops_root(&std::env::temp_dir());
+    let root = drops_root(&crate::paths::scratch_dir());
     prune(&root);
     let dir = next_folder(&root);
     std::fs::create_dir_all(&dir)?;
@@ -299,7 +301,7 @@ fn keep_spare(items: &[Dropped]) -> Option<Spare> {
     if !items.iter().any(Dropped::is_held) {
         return None;
     }
-    let dir = next_folder(&drops_root(&std::env::temp_dir()));
+    let dir = next_folder(&drops_root(&crate::paths::scratch_dir()));
     if let Err(e) = std::fs::create_dir_all(&dir) {
         log::info!("can't keep dropped files in {}: {e}", dir.display());
         return None;

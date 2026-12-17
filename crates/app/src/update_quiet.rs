@@ -30,7 +30,7 @@ use std::time::Duration;
 
 use gpui::{App, Global};
 
-use crate::build_info::{self, Channel};
+use crate::build_info::Channel;
 use crate::update::{self, Release, UpdateError, UpdateState, Version};
 
 /// Tries at downloading one release before falling back to the manual flow.
@@ -93,9 +93,9 @@ pub(crate) trait Host: Send + Sync {
     fn check(&self, channel: Channel) -> Result<Option<Release>, UpdateError>;
     /// Whether this copy updates itself (it has a releases repo and no package manager owns it).
     fn can_update(&self) -> bool;
-    /// Whether this build was given a releases repo to look for updates in.
+    /// Whether this build has an update source (its releases repo, or the portable one).
     fn has_source(&self) -> bool {
-        !build_info::RELEASES_REPO.is_empty()
+        update::has_source()
     }
     /// Downloads `release` off the UI thread at low priority, continuing a partial download, and
     /// reports on `tx`; stops once `stop` is set.
@@ -901,7 +901,7 @@ impl Host for RealHost {
     }
 
     fn can_update(&self) -> bool {
-        !build_info::RELEASES_REPO.is_empty() && update::package_manager().is_none()
+        update::has_source() && update::package_manager().is_none()
     }
 
     fn download(&self, release: Release, stop: Arc<AtomicBool>, tx: flume::Sender<Report>) {

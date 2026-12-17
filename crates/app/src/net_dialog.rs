@@ -1168,20 +1168,23 @@ impl Render for NetDialog {
             .when(crate::a11y::active(), |d| {
                 d.child(crate::a11y::end_label_scope())
             })
-            .child(
-                Checkbox::new(
-                    "net-remember",
-                    t!("net.remember").into_owned(),
-                    self.remember,
+            // A portable copy keeps nothing outside its `data` folder: no Credential Manager.
+            .when(!crate::paths::is_portable(), |d| {
+                d.child(
+                    Checkbox::new(
+                        "net-remember",
+                        t!("net.remember").into_owned(),
+                        self.remember,
+                    )
+                    .key_stop()
+                    .on_toggle(move |want, _, cx| {
+                        let _ = this.update(cx, |this, cx| {
+                            this.remember = want;
+                            cx.notify();
+                        });
+                    }),
                 )
-                .key_stop()
-                .on_toggle(move |want, _, cx| {
-                    let _ = this.update(cx, |this, cx| {
-                        this.remember = want;
-                        cx.notify();
-                    });
-                }),
-            )
+            })
             .children(self.render_host_key())
             .children(self.render_insecure())
             .children(self.render_redirect())

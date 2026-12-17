@@ -32,14 +32,15 @@ fn unless_portable(row: AnyElement) -> AnyElement {
 }
 
 pub(super) fn autostart(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
-    unless_portable(card(
+    // A Startup folder shortcut, just a file in the profile: works in a portable copy too.
+    card(
         Icon::Bolt,
         t!(AUTOSTART_TITLE),
         Some(t!("settings.autostart_desc")),
         switch("autostart", p.s.autostart, |st| {
             st.autostart = !st.autostart;
         }),
-    ))
+    )
 }
 
 pub(super) fn tray_icon(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {

@@ -1,10 +1,14 @@
 //! Auto-update: look on GitHub Releases (`build_info::RELEASES_REPO`) for a newer version, download
-//! the single exe, swap it in and restart.
+//! the single exe, swap it in and restart. A portable copy looks in
+//! `build_info::PORTABLE_RELEASES_REPO` instead for its `arke-v<version>-windows-x64.zip`, checks
+//! it against the release's `SHA256SUMS.txt` and takes `arke.exe` out of it.
 //!
 //! - Channels: stable sees stable only; RC sees RC and stable; nightly sees everything. Versions
 //!   compare by SemVer (`0.2.0-nightly.20261110` < `0.2.0-rc.1` < `0.2.0`).
-//! - Downloads go to `%LOCALAPPDATA%\Arke\updates` and are installed only with a valid signature
-//!   from Arke's update key (`update_sig.rs`); the notes shown about an update are signed too.
+//! - Downloads go to `%LOCALAPPDATA%\Arke\updates` (or `data\updates` in portable mode) and are
+//!   installed only with a valid signature from Arke's update key (`update_sig.rs`), or for a
+//!   portable archive, the SHA-256 in the release's `SHA256SUMS.txt`; the notes shown about an
+//!   upstream update are signed too.
 //! - Swap: a running exe can be renamed on Windows, so `arke.exe` -> `arke.exe.old` and the new one
 //!   becomes `arke.exe`, rolled back on failure. Then start the new one
 //!   (`--after-update <old pid>`, which waits for this process to exit before taking over
@@ -209,6 +213,41 @@ pub(crate) fn setup_install_at(exe: &Path) -> bool {
 /// The uninstaller Inno Setup leaves next to the exe.
 pub(crate) const SETUP_UNINSTALLER: &str = "unins000.exe";
 
+/// Suffix of a portable release archive in [`build_info::PORTABLE_RELEASES_REPO`]:
+/// `arke-v<version>-windows-x64.zip`.
+pub(crate) const PORTABLE_ARCHIVE_SUFFIX: &str = "-windows-x64.zip";
+
+/// Whether `name` is a portable release archive: `arke-v<version>-windows-x64.zip`.
+fn is_portable_asset_name(name: &str) -> bool {
+    name.starts_with("arke-v") && name.ends_with(PORTABLE_ARCHIVE_SUFFIX)
+}
+
+/// Whether `path` is a downloaded portable release archive.
+pub(crate) fn is_portable_archive(path: &Path) -> bool {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(is_portable_asset_name)
+}
+
+/// Whether this build has an update source: the portable releases repository for a portable copy,
+/// else the build's own `RELEASES_REPO`.
+pub(crate) fn has_source() -> bool {
+    if crate::paths::is_portable() {
+        !build_info::PORTABLE_RELEASES_REPO.is_empty()
+    } else {
+        !build_info::RELEASES_REPO.is_empty()
+    }
+}
+
+/// The repo updates check for this copy: portable releases next to the exe, else `RELEASES_REPO`.
+fn update_repo() -> &'static str {
+    if crate::paths::is_portable() {
+        build_info::PORTABLE_RELEASES_REPO
+    } else {
+        build_info::RELEASES_REPO
+    }
+}
+
 /// Whether a downloaded update is the installer rather than the exe itself.
 pub(crate) fn is_setup(path: &Path) -> bool {
     path.file_stem()
@@ -274,7 +313,10 @@ fn pick_for(json: &str, channel: Channel, current: &Version, suffix: &str) -> Op
 
 /// Check once (background thread): `Ok(None)` means up to date.
 pub(crate) fn check(channel: Channel) -> Result<Option<Release>, UpdateError> {
-    let repo = build_info::RELEASES_REPO;
+    if crate::paths::is_portable() {
+        return check_portable(channel);
+    }
+    let repo = update_repo();
     if repo.is_empty() {
         return Err(UpdateError::NoSource);
     }
@@ -294,6 +336,69 @@ pub(crate) fn check(channel: Channel) -> Result<Option<Release>, UpdateError> {
         Err(err) => return Err(err.into()),
     };
     Ok(found.map(|release| with_signed_notes(release, repo)))
+}
+
+/// Check the portable releases repository for a newer `arke-v<version>` release (`Ok(None)`:
+/// up to date). The Atom feed carries the newest releases without GitHub's API rate limit and
+/// lists the notes as HTML; the files' addresses follow from the tag and the fixed asset names.
+fn check_portable(channel: Channel) -> Result<Option<Release>, UpdateError> {
+    let repo = update_repo();
+    if repo.is_empty() {
+        return Err(UpdateError::NoSource);
+    }
+    let current = Version::parse(build_info::VERSION).ok_or(UpdateError::BadVersion)?;
+    let feed = routed_text(&format!("https://github.com/{repo}/releases.atom"), &[])?;
+    Ok(pick_portable_from_feed(&feed, repo, channel, &current))
+}
+
+/// Picks the newest `arke-v<version>` release visible on `channel` and newer than `current` from
+/// the releases feed (`releases.atom`).
+fn pick_portable_from_feed(
+    feed: &str,
+    repo: &str,
+    channel: Channel,
+    current: &Version,
+) -> Option<Release> {
+    let tag_page = format!("https://github.com/{repo}/releases/tag/");
+    let mut best: Option<(Version, Release)> = None;
+    for entry in feed.split("<entry>").skip(1) {
+        let Some(at) = entry.find(&tag_page) else {
+            continue;
+        };
+        let tag = &entry[at + tag_page.len()..];
+        let tag = &tag[..tag.find('"').unwrap_or(tag.len())];
+        let Some(number) = tag.strip_prefix("arke-v") else {
+            continue;
+        };
+        let Some(version) = Version::parse(number) else {
+            continue;
+        };
+        if version.channel() > channel
+            || version <= *current
+            || best.as_ref().is_some_and(|(v, _)| *v >= version)
+        {
+            continue;
+        }
+        let exe_name = format!("arke-v{number}{PORTABLE_ARCHIVE_SUFFIX}");
+        let base = format!("https://github.com/{repo}/releases/download/{tag}");
+        let content = entry
+            .split_once("<content type=\"html\">")
+            .and_then(|(_, rest)| rest.split_once("</content>"))
+            .map_or("", |(content, _)| content);
+        let release = Release {
+            version: number.to_owned(),
+            exe_url: format!("{base}/{exe_name}"),
+            exe_name,
+            // Not in the feed: the download tells it.
+            size: 0,
+            sha_url: Some(format!("{base}/SHA256SUMS.txt")),
+            sig_url: String::new(),
+            notes: notes_from_feed(content),
+            page: format!("{tag_page}{tag}"),
+        };
+        best = Some((version, release));
+    }
+    best.map(|(_, r)| r)
 }
 
 /// Release asset name of the notes Arke shows about `version` (`cargo xtask publish` signs it).
@@ -481,6 +586,11 @@ pub(crate) fn updates_dir() -> Option<PathBuf> {
 fn asset_extension(name: &str) -> &'static str {
     if name.ends_with(TARBALL_EXTENSION) {
         TARBALL_EXTENSION
+    } else if Path::new(name)
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("zip"))
+    {
+        ".zip"
     } else {
         ".exe"
     }
@@ -523,6 +633,9 @@ pub(crate) fn download_to(
         if path.extension().is_some_and(|e| e == "part") && path != part {
             let _ = std::fs::remove_file(path);
         }
+    }
+    if is_portable_asset_name(&release.exe_name) {
+        return download_portable(&target, &part, release, progress);
     }
     // Through the route first; a route that hands out something else (a mirror's error page
     // with status 200) gets one more try straight from GitHub.
@@ -591,6 +704,91 @@ pub(crate) fn download_to(
     Ok(target)
 }
 
+/// Downloads a portable release archive (background thread), checks it against the release's
+/// `SHA256SUMS.txt` and keeps the expected hash beside it for [`check_download`].
+fn download_portable(
+    target: &Path,
+    part: &Path,
+    release: &Release,
+    progress: &mut dyn FnMut(u64, Option<u64>) -> bool,
+) -> Result<PathBuf, UpdateError> {
+    let sha_url = release.sha_url.as_deref().ok_or(UpdateError::BadHash)?;
+    let mut direct = false;
+    let expected = loop {
+        {
+            let mut file = std::fs::OpenOptions::new()
+                .create(true)
+                .truncate(false)
+                .read(true)
+                .write(true)
+                .open(part)?;
+            if direct {
+                crate::platform::http::get_resumed_via(
+                    &release.exe_url,
+                    &mut file,
+                    progress,
+                    None,
+                )?;
+            } else {
+                crate::update_route::fetch(&release.exe_url, |url, proxy| {
+                    crate::platform::http::get_resumed_via(url, &mut file, progress, proxy)
+                })?;
+            }
+        }
+        let sums = if direct {
+            crate::platform::http::get_text(sha_url, &[])?
+        } else {
+            routed_text(sha_url, &[])?
+        };
+        let Some(expected) = checksum_for(&sums, &release.exe_name) else {
+            let _ = std::fs::remove_file(part);
+            return Err(UpdateError::BadHash);
+        };
+        let bytes = std::fs::read(part)?;
+        let actual = arke_core::format::hex(&Sha256::digest(&bytes));
+        if actual.eq_ignore_ascii_case(&expected) {
+            break expected;
+        }
+        let _ = std::fs::remove_file(part);
+        match crate::update_route::last() {
+            Some(crate::update_route::Used::Route(host)) if !direct => {
+                crate::update_route::fell_back(&host, "checksum mismatch");
+                direct = true;
+            }
+            _ => return Err(UpdateError::BadHash),
+        }
+    };
+    let _ = std::fs::remove_file(target);
+    std::fs::write(checksum_path(target), expected)?;
+    std::fs::rename(part, target)?;
+    Ok(target.to_path_buf())
+}
+
+/// The SHA-256 `text` (a `SHA256SUMS.txt` or `.sha256` file) gives for `asset`: a line
+/// `<hash>  <name>` naming it, else a lone hex hash.
+fn checksum_for(text: &str, asset: &str) -> Option<String> {
+    let hex_hash = |text: &str| {
+        (text.len() == 64 && text.bytes().all(|b| b.is_ascii_hexdigit()))
+            .then(|| text.to_ascii_lowercase())
+    };
+    let trimmed = text.trim();
+    if !trimmed.contains(char::is_whitespace) {
+        return hex_hash(trimmed);
+    }
+    for line in trimmed.lines() {
+        let mut parts = line.split_whitespace();
+        let (Some(hash), Some(name)) = (parts.next(), parts.next()) else {
+            continue;
+        };
+        if name.trim_start_matches('*') == asset
+            && let Some(hash) = hex_hash(hash)
+        {
+            return Some(hash);
+        }
+    }
+    None
+}
+
 /// Where a download's signature is kept with it: `<file>.minisig`.
 pub(crate) fn signature_path(file: &Path) -> PathBuf {
     let mut name = file.as_os_str().to_owned();
@@ -598,10 +796,18 @@ pub(crate) fn signature_path(file: &Path) -> PathBuf {
     PathBuf::from(name)
 }
 
-/// Deletes a download and the signature kept with it.
+/// Where a portable archive's expected SHA-256 is kept with it: `<file>.sha256`.
+fn checksum_path(file: &Path) -> PathBuf {
+    let mut name = file.as_os_str().to_owned();
+    name.push(".sha256");
+    PathBuf::from(name)
+}
+
+/// Deletes a download and the signature or checksum kept with it.
 pub(crate) fn remove_download(file: &Path) {
     let _ = std::fs::remove_file(file);
     let _ = std::fs::remove_file(signature_path(file));
+    let _ = std::fs::remove_file(checksum_path(file));
 }
 
 /// A download that passed [`check_download`], held open until this is dropped: while it is,
@@ -610,12 +816,41 @@ pub(crate) struct Checked {
     _file: std::fs::File,
 }
 
-/// Checks the download `file` against the signature kept with it, right before it goes in or runs
-/// (and at startup, for one kept from before), as when it was downloaded: Arke's own, for the
-/// version its name says. A file that doesn't pass is deleted. Reads the whole file: background
-/// thread.
+/// Checks the download `file` against the signature (or for a portable archive, the SHA-256)
+/// kept with it, right before it goes in or runs (and at startup, for one kept from before), as
+/// when it was downloaded: Arke's own, for the version its name says. A file that doesn't pass
+/// is deleted. Reads the whole file: background thread.
 pub(crate) fn check_download(file: &Path) -> Result<Checked, UpdateError> {
+    if is_portable_archive(file) {
+        return check_portable_download(file);
+    }
     check_download_with(file, &asset_suffix(), &crate::update_sig::verify)
+}
+
+/// [`check_download`] for a portable archive: its body matches the SHA-256 kept beside it.
+fn check_portable_download(file: &Path) -> Result<Checked, UpdateError> {
+    use std::io::Read as _;
+    let checked = (|| {
+        let name = file.file_name().and_then(|n| n.to_str())?;
+        downloaded_number(name, PORTABLE_ARCHIVE_SUFFIX)?;
+        let expected = std::fs::read_to_string(checksum_path(file)).ok()?;
+        let expected = expected.trim();
+        if expected.len() != 64 || !expected.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return None;
+        }
+        let mut held = open_held(file).ok()?;
+        let mut bytes = Vec::new();
+        held.read_to_end(&mut bytes).ok()?;
+        arke_core::format::hex(&Sha256::digest(&bytes))
+            .eq_ignore_ascii_case(expected)
+            .then_some(held)
+    })();
+    if let Some(held) = checked {
+        Ok(Checked { _file: held })
+    } else {
+        remove_download(file);
+        Err(UpdateError::BadHash)
+    }
 }
 
 /// What [`crate::update_sig::verify`] does: whether a signature is for these bytes, asset and
@@ -696,6 +931,8 @@ fn swap_in(new_exe: &Path, exe: &Path) -> Result<(), UpdateError> {
     let staged = PathBuf::from(staged);
     let copied = if is_tarball(new_exe) {
         extract_program(new_exe, TARBALL_PROGRAM, &staged)
+    } else if is_portable_archive(new_exe) {
+        extract_portable_program(new_exe, &staged)
     } else {
         std::fs::copy(new_exe, &staged).map(|_| ())
     };
@@ -765,6 +1002,43 @@ fn extract_program(tarball: &Path, member: &str, to: &Path) -> std::io::Result<(
     Err(std::io::Error::new(
         std::io::ErrorKind::NotFound,
         format!("{member} is not in the download"),
+    ))
+}
+
+/// Writes `arke.exe` out of a portable release archive (the one in the single top-level folder)
+/// to `to`.
+fn extract_portable_program(archive: &Path, to: &Path) -> std::io::Result<()> {
+    let file = std::fs::File::open(archive)?;
+    let invalid = |err: zip::result::ZipError| {
+        std::io::Error::new(
+            std::io::ErrorKind::InvalidData,
+            format!("portable update archive: {err}"),
+        )
+    };
+    let mut zip = zip::ZipArchive::new(std::io::BufReader::new(file)).map_err(invalid)?;
+    for ix in 0..zip.len() {
+        let mut entry = zip.by_index(ix).map_err(invalid)?;
+        if !entry.is_file() {
+            continue;
+        }
+        let name = entry.name().map_err(invalid)?.replace('\\', "/");
+        let mut parts = name
+            .split('/')
+            .filter(|part| !part.is_empty() && *part != ".");
+        let is_program = matches!(
+            (parts.next(), parts.next(), parts.next()),
+            (Some(_top), Some("arke.exe"), None)
+        );
+        if !is_program {
+            continue;
+        }
+        let mut out = std::fs::File::create(to)?;
+        std::io::copy(&mut entry, &mut out)?;
+        return out.sync_all();
+    }
+    Err(std::io::Error::new(
+        std::io::ErrorKind::NotFound,
+        "arke.exe is not in the portable update archive",
     ))
 }
 
@@ -866,6 +1140,8 @@ pub(crate) fn asset_suffix() -> String {
     if !cfg!(windows) {
         let (os, arch) = (std::env::consts::OS, std::env::consts::ARCH);
         format!("-{os}-{arch}{TARBALL_EXTENSION}")
+    } else if crate::paths::is_portable() {
+        PORTABLE_ARCHIVE_SUFFIX.to_owned()
     } else if installed_by_setup() {
         format!("{ARCH_SUFFIX}{SETUP_SUFFIX}.exe")
     } else {
@@ -917,14 +1193,16 @@ fn keep_pending(dir: &Path, current: &Version, suffix: &str) -> Option<PathBuf> 
                     downloaded_version(&format!("{s}{}", asset_extension(suffix)), suffix)
                 })
                 .is_some_and(|v| v > *current);
-        let kept_signature = newest.as_ref().is_some_and(|n| *path == signature_path(n));
+        let kept_sidecar = newest
+            .as_ref()
+            .is_some_and(|n| *path == signature_path(n) || *path == checksum_path(n));
         let failed_newer = path
             .file_name()
             .and_then(|n| n.to_str())
             .and_then(|n| failed_number(n, suffix))
             .and_then(Version::parse)
             .is_some_and(|v| v > *current);
-        if newest.as_ref() != Some(path) && !partial_newer && !kept_signature && !failed_newer {
+        if newest.as_ref() != Some(path) && !partial_newer && !kept_sidecar && !failed_newer {
             let _ = std::fs::remove_file(path);
         }
     }
@@ -1565,7 +1843,7 @@ pub(crate) fn channel_changed(channel: Channel, cx: &mut App) {
         .read(cx)
         .settings
         .update_auto;
-    let can_check = auto && !build_info::RELEASES_REPO.is_empty() && package_manager().is_none();
+    let can_check = auto && has_source() && package_manager().is_none();
     // A background download the new channel doesn't offer is dropped; one it does stays.
     if crate::update_quiet::channel_changed(channel, cx) {
         if can_check {
@@ -1621,8 +1899,7 @@ pub(crate) fn auto_check(cx: &mut App) {
         .read(cx)
         .settings
         .clone();
-    if !settings.update_auto || build_info::RELEASES_REPO.is_empty() || package_manager().is_some()
-    {
+    if !settings.update_auto || !has_source() || package_manager().is_some() {
         return;
     }
     if check_due(settings.update_checked, unix_now()) {
@@ -2568,5 +2845,131 @@ mod tests {
         assert!(!setup_install_at(&exe));
         std::fs::write(dir.join(SETUP_UNINSTALLER), b"").unwrap();
         assert!(setup_install_at(&exe));
+    }
+
+    /// The portable feed names `arke-v<version>` releases and their portable archives under
+    /// `-windows-x64.zip`, with `SHA256SUMS.txt` as the checksum source; other apps are ignored.
+    #[test]
+    fn portable_feed_picks_portable_archives() {
+        let entry = |tag: &str, content: &str| {
+            format!(
+                "<entry>\n<link rel=\"alternate\" type=\"text/html\" \
+                 href=\"https://github.com/iceblyte/portable-releases/releases/tag/{tag}\"/>\n\
+                 <content type=\"html\">{content}</content>\n</entry>\n"
+            )
+        };
+        let feed = format!(
+            "<feed>{}{}{}{}{}</feed>",
+            entry("nexttodo-v1.0.970", ""),
+            entry(
+                "arke-v0.14.0",
+                "&lt;h3&gt;Notes&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Portable update&lt;/li&gt;&lt;/ul&gt;"
+            ),
+            entry("arke-v0.13.0", ""),
+            entry("arke-v0.15.0-rc.1", ""),
+            entry("other-v0.16.0", "")
+        );
+        let current = v("0.13.2");
+        let stable = pick_portable_from_feed(
+            &feed,
+            "iceblyte/portable-releases",
+            Channel::Stable,
+            &current,
+        )
+        .unwrap();
+        assert_eq!(stable.version, "0.14.0");
+        assert_eq!(stable.exe_name, "arke-v0.14.0-windows-x64.zip");
+        assert_eq!(
+            stable.exe_url,
+            "https://github.com/iceblyte/portable-releases/releases/download/arke-v0.14.0/arke-v0.14.0-windows-x64.zip"
+        );
+        assert_eq!(
+            stable.sha_url.as_deref(),
+            Some(
+                "https://github.com/iceblyte/portable-releases/releases/download/arke-v0.14.0/SHA256SUMS.txt"
+            )
+        );
+        assert!(stable.sig_url.is_empty());
+        assert!(stable.notes.contains("Portable update"));
+        assert!(
+            pick_portable_from_feed(
+                &feed,
+                "iceblyte/portable-releases",
+                Channel::Stable,
+                &v("0.14.0")
+            )
+            .is_none()
+        );
+        let rc =
+            pick_portable_from_feed(&feed, "iceblyte/portable-releases", Channel::Rc, &current)
+                .unwrap();
+        assert_eq!(rc.version, "0.15.0-rc.1");
+    }
+
+    /// A portable archive is checked against its SHA-256 sidecar and only `arke.exe` is taken out
+    /// of it when it goes in.
+    #[test]
+    fn portable_archive_is_checked_and_its_program_swapped_in() {
+        use std::io::Write as _;
+        let tmp_dir = tempfile::tempdir().unwrap();
+        let dir = tmp_dir.path();
+        let write_zip = |path: &Path, program: &[u8]| {
+            let file = std::fs::File::create(path).unwrap();
+            let mut zip = zip::ZipWriter::new(file);
+            let options = zip::write::SimpleFileOptions::default()
+                .compression_method(zip::CompressionMethod::Stored);
+            zip.start_file("arke-v0.14.0-windows-x64/arke.exe", options)
+                .unwrap();
+            zip.write_all(program).unwrap();
+            zip.start_file("arke-v0.14.0-windows-x64/LICENSE", options)
+                .unwrap();
+            zip.write_all(b"license").unwrap();
+            zip.finish().unwrap();
+        };
+        let archive = dir.join("arke-v0.14.0-windows-x64.zip");
+        write_zip(&archive, b"new arke");
+        let bytes = std::fs::read(&archive).unwrap();
+        let hash = arke_core::format::hex(&Sha256::digest(&bytes));
+        std::fs::write(checksum_path(&archive), &hash).unwrap();
+        assert!(check_download(&archive).is_ok());
+
+        let exe = dir.join("arke.exe");
+        std::fs::write(&exe, b"old").unwrap();
+        swap_in(&archive, &exe).unwrap();
+        assert_eq!(std::fs::read(&exe).unwrap(), b"new arke");
+        assert_eq!(std::fs::read(old_path(&exe)).unwrap(), b"old");
+        assert!(!dir.join("arke.exe.new").exists());
+
+        // Changed after its checksum was kept: refused and deleted, sidecar included.
+        std::fs::write(&archive, b"tampered").unwrap();
+        assert!(matches!(
+            check_download(&archive),
+            Err(UpdateError::BadHash)
+        ));
+        assert!(!archive.exists());
+        assert!(!checksum_path(&archive).exists());
+        // No checksum kept at all.
+        write_zip(&archive, b"new arke");
+        assert!(matches!(
+            check_download(&archive),
+            Err(UpdateError::BadHash)
+        ));
+        assert!(!archive.exists());
+    }
+
+    #[test]
+    fn reads_checksums_by_archive_name() {
+        let zip = "a".repeat(64);
+        let source = "b".repeat(64);
+        let sums =
+            format!("{zip}  arke-v0.14.0-windows-x64.zip\n{source}  arke-v0.14.0-source.zip\n");
+        assert_eq!(
+            checksum_for(&sums, "arke-v0.14.0-windows-x64.zip"),
+            Some(zip.clone())
+        );
+        assert_eq!(checksum_for(&sums, "arke-v0.14.0-source.zip"), Some(source));
+        assert_eq!(checksum_for(&sums, "missing.zip"), None);
+        assert_eq!(checksum_for(&zip, "anything"), Some(zip));
+        assert_eq!(checksum_for("not hashes", "anything"), None);
     }
 }

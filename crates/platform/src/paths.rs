@@ -8,7 +8,8 @@
 //!   `%LOCALAPPDATA%\Arke` on Windows, `$XDG_STATE_HOME/arke` (`~/.local/state/arke`) elsewhere.
 //! - **Cache**: what Arke rebuilds: the search index, thumbnails, menu pictures, downloaded
 //!   updates. The local folder on Windows, `$XDG_CACHE_HOME/arke` (`~/.cache/arke`) elsewhere.
-//! - **Temp** (`%TEMP%\Arke`, `$TMPDIR/arke`): downloads from remote places.
+//! - **Temp** (`%TEMP%\Arke`, `$TMPDIR/arke`): downloads from remote places and other scratch
+//!   files, or `data\temp` in portable mode.
 //!
 //! The variables are read on every call, never cached, so a process started with them pointing at
 //! a temp profile (the live checks and the crash log test do this) keeps all of its files there.
@@ -18,11 +19,11 @@
 //! must stay out of the real profile in tests (`cfg!(test)`) check that themselves.
 //!
 //! **Portable mode** (#345): when a file named `portable` or a folder named `data` sits next to
-//! Arke's executable, every file above (the roaming, local and cache ones) goes in that `data`
-//! folder instead, side by side, and the variables are not looked at. That is found once per
-//! process (a look at two names in the executable's folder, on the first call), since it doesn't
-//! move while it runs. [`portable_dir`] says whether it is on; what else portable mode turns off
-//! is the app's to decide.
+//! Arke's executable, every file above (the roaming, local, cache and scratch ones) goes in that
+//! `data` folder instead, side by side, and the variables are not looked at. That is found once
+//! per process (a look at two names in the executable's folder, on the first call), since it
+//! doesn't move while it runs. [`portable_dir`] says whether it is on; what else portable mode
+//! turns off is the app's to decide.
 
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -226,10 +227,30 @@ pub(crate) fn bin_usage_dir() -> Option<PathBuf> {
     local_file("bin-usage")
 }
 
-/// `remote` in Arke's temp folder: where remote files are downloaded to. Always has a value (the
-/// temp folder falls back to the Windows folder, or to `/tmp`).
+/// Where Arke keeps its own scratch files: `data\temp` in portable mode, the system temp folder
+/// otherwise. Files here are caches and temporary hand-offs; deleting them is always safe.
+pub fn scratch_dir() -> PathBuf {
+    scratch_dir_in(portable_dir())
+}
+
+fn scratch_dir_in(portable: Option<&Path>) -> PathBuf {
+    match portable {
+        Some(data) => data.join("temp"),
+        None => std::env::temp_dir(),
+    }
+}
+
+/// `remote` in Arke's scratch folder: where remote files are downloaded to. Always has a value
+/// (the temp folder falls back to the Windows folder, or to `/tmp`).
 pub fn remote_cache_dir() -> PathBuf {
-    std::env::temp_dir().join(APP_DIR).join("remote")
+    remote_cache_dir_in(portable_dir())
+}
+
+fn remote_cache_dir_in(portable: Option<&Path>) -> PathBuf {
+    match portable {
+        Some(data) => data.join("temp").join("remote"),
+        None => std::env::temp_dir().join(APP_DIR).join("remote"),
+    }
 }
 
 #[cfg(test)]
@@ -309,6 +330,13 @@ mod tests {
     #[test]
     fn remote_downloads_go_to_the_temp_folder() {
         assert!(remote_cache_dir().ends_with(Path::new(APP_DIR).join("remote")));
+        let data = Path::new(r"D:\tool\data");
+        assert_eq!(
+            remote_cache_dir_in(Some(data)),
+            data.join("temp").join("remote")
+        );
+        assert_eq!(scratch_dir_in(Some(data)), data.join("temp"));
+        assert_eq!(scratch_dir_in(None), std::env::temp_dir());
     }
 
     /// An XDG variable wins when it is an absolute path; otherwise the folder is in the home

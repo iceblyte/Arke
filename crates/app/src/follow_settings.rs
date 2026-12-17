@@ -58,15 +58,15 @@ pub(crate) fn follow_drive_removals(cx: &mut App, remotes: Arc<arke_remote::Remo
 
 /// "Start at Windows sign-in": when on, put a shortcut in the Startup folder pointing at the
 /// current exe (rewritten every launch so it follows a moved exe); when off, delete it. Runs in the
-/// background, no registry.
+/// background, no registry. A portable copy uses the same Startup folder shortcut on Windows; on
+/// other systems the XDG autostart entry would land outside its folder, so it stays off there.
 pub(crate) fn follow_autostart_setting(
     store: &gpui::Entity<settings::SettingsStore>,
     services: &Services,
     cx: &mut App,
 ) {
-    // Portable mode writes nothing to the system (#345).
-    if paths::is_portable() {
-        log::info!("portable: no startup shortcut");
+    if paths::is_portable() && !cfg!(windows) {
+        log::info!("portable: no autostart entry");
         return;
     }
     let shell = Arc::clone(&services.shell);

@@ -547,6 +547,14 @@ pub(super) static ROWS: &[Row] = &[
     )
     .words(&["export", "import"]),
     Row::new(
+        (P::General, G::Data, 15),
+        "temp-files",
+        "settings.temp_files",
+        general::temp_files,
+    )
+    .when(|_| crate::paths::is_portable())
+    .words(&["cache", "temporary", "temp"]),
+    Row::new(
         (P::General, G::Data, 20),
         "reset-all",
         "settings.reset_all",

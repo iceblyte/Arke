@@ -823,9 +823,9 @@ impl arke_remote::dav::Transport for NoHttp {
     }
 }
 
-/// The app's remote hub: host keys in `%APPDATA%\Arke\known_hosts`, downloads
-/// under `%TEMP%\Arke\remote`, passwords in Credential Manager. Applies the saved locations' key
-/// files. Touches no network.
+/// The app's remote hub: host keys in `%APPDATA%\Arke\known_hosts`, downloads under the scratch
+/// folder, passwords in Credential Manager (off in portable mode, which writes nothing outside
+/// its `data` folder). Applies the saved locations' key files. Touches no network.
 pub(crate) fn start(
     store: &gpui::Entity<crate::settings::SettingsStore>,
     cx: &gpui::App,
@@ -836,10 +836,15 @@ pub(crate) fn start(
             Some(http) => http,
             None => Arc::new(NoHttp),
         };
+    let secrets: Arc<dyn arke_remote::creds::SecretStore> = if crate::paths::is_portable() {
+        Arc::new(arke_remote::creds::NoSecrets)
+    } else {
+        Arc::new(crate::platform::sys::SystemSecrets)
+    };
     let remotes = Remotes::new(arke_remote::RemotesConfig {
         known_hosts,
         cache_dir: crate::paths::remote_cache_dir(),
-        secrets: Arc::new(crate::platform::sys::SystemSecrets),
+        secrets,
         transport,
         portable: Arc::new(crate::platform::sys::SystemPortable::new()),
     });
@@ -850,11 +855,14 @@ pub(crate) fn start(
             places.push(url);
         }
     }
-    // Passwords saved by host alone, before 0.12.3, go under their location's name.
-    crate::explorer::spawn_thread("remote-saved-passwords", move || {
-        use arke_remote::creds::SecretStore as _;
-        crate::platform::sys::SystemSecrets.adopt_host_passwords(&places);
-    });
+    // Passwords saved by host alone, before 0.12.3, go under their location's name. A portable
+    // copy doesn't use Credential Manager at all.
+    if !crate::paths::is_portable() {
+        crate::explorer::spawn_thread("remote-saved-passwords", move || {
+            use arke_remote::creds::SecretStore as _;
+            crate::platform::sys::SystemSecrets.adopt_host_passwords(&places);
+        });
+    }
     for origin in &store.read(cx).settings.insecure_http {
         if let Some(url) = remote(Path::new(origin)) {
             remotes.set_insecure_allowed(&url, true);

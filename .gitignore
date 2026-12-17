@@ -1,4 +1,5 @@
 /target
 *.pdb
+/build
 /dist
 /dist-fast

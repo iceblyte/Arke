@@ -148,6 +148,12 @@ impl Focusable for WelcomePage {
     }
 }
 
+/// Whether the Start menu row is offered: not when the installer made its own shortcut, and not
+/// in a portable copy, which leaves the Start menu alone.
+fn offers_start_menu() -> bool {
+    !crate::update::installed_by_setup() && !crate::paths::is_portable()
+}
+
 /// The settings as they are now.
 fn current(cx: &App) -> Option<&Settings> {
     SettingsStore::try_global(cx).map(|store| &store.read(cx).settings)
@@ -155,11 +161,6 @@ fn current(cx: &App) -> Option<&Settings> {
 
 fn set(cx: &mut App, f: impl FnOnce(&mut Settings)) {
     SettingsStore::global(cx).update(cx, |s, cx| s.update(f, cx));
-}
-
-/// Whether the Start menu row is offered: not when the installer made its own shortcut.
-fn offers_start_menu() -> bool {
-    !crate::update::installed_by_setup()
 }
 
 /// The page was left without Get started: it isn't offered again, and nothing else changes.
@@ -256,8 +257,15 @@ impl WelcomePage {
 
     /// The folder handling as it stands.
     fn connect_now(&self, s: &Settings) -> Connect {
-        self.connect
-            .unwrap_or_else(|| Connect::from_settings(s, offers_start_menu()))
+        self.connect.unwrap_or_else(|| {
+            let mut connect = Connect::from_settings(s, offers_start_menu());
+            if crate::paths::is_portable() {
+                // A portable copy registers no folder handler and writes no Start menu shortcut.
+                connect.takeover = Takeover::Off;
+                connect.start_menu = None;
+            }
+            connect
+        })
     }
 
     fn change_connect(&mut self, cx: &mut Context<Self>, f: impl FnOnce(&mut Connect)) {
@@ -907,71 +915,83 @@ impl WelcomePage {
     /// Open folders in Arke, and keeping Arke running, the Start menu and starting with Windows.
     fn connect_section(&self, s: &Settings, window: &Window, cx: &Context<Self>) -> AnyElement {
         let connect = self.connect_now(s);
-        let (focus, (focused, keys)) = self.held(Group::Takeover, window);
         let page = cx.weak_entity();
-        let options = Takeover::OFFERED;
-        let on_pick: Vec<OnPick> = options
-            .iter()
-            .map(|&takeover| -> OnPick {
-                let page = page.clone();
-                Rc::new(move |cx: &mut App| {
-                    let _ = page.update(cx, |p, cx| {
-                        p.change_connect(cx, |c| c.takeover = takeover);
-                    });
-                })
-            })
-            .collect();
-        let rows = options
-            .iter()
-            .enumerate()
-            .map(|(ix, &takeover)| {
-                let selected = connect.takeover == takeover;
-                option_row(
-                    ix,
-                    takeover,
-                    selected,
-                    (focused && selected, keys && selected),
-                    Rc::clone(&on_pick[ix]),
-                )
-            })
-            .collect();
-        let at = options.iter().position(|t| *t == connect.takeover);
-        let group = panel::radio_group_with(
-            "welcome-takeover",
-            t!("onboarding.connect_title"),
-            &focus,
-            on_pick,
-            at,
-            rows,
-        );
-        let note = if connect.takeover.needs_background() {
-            t!("onboarding.registry_note")
+        let body = if crate::paths::is_portable() {
+            // A portable copy registers no folder handler and writes no Start menu shortcut; the
+            // background mode and the Startup folder shortcut are still offered.
+            div()
+                .flex()
+                .flex_col()
+                .gap(theme::s_12())
+                .child(connect_checks(connect, &page))
+                .into_any_element()
         } else {
-            t!("onboarding.registry_none")
-        };
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap(theme::s_12())
-            .child(group)
-            .child(
-                div()
-                    .flex()
-                    .items_start()
-                    .gap(theme::s_8())
-                    .text_size(theme::fs_12())
-                    .text_color(theme::text_muted())
-                    .child(
-                        svg()
-                            .path(Icon::Info.path())
-                            .flex_none()
-                            .mt(theme::s_2())
-                            .size(theme::icon_sm())
-                            .text_color(theme::text_muted()),
+            let (focus, (focused, keys)) = self.held(Group::Takeover, window);
+            let options = Takeover::OFFERED;
+            let on_pick: Vec<OnPick> = options
+                .iter()
+                .map(|&takeover| -> OnPick {
+                    let page = page.clone();
+                    Rc::new(move |cx: &mut App| {
+                        let _ = page.update(cx, |p, cx| {
+                            p.change_connect(cx, |c| c.takeover = takeover);
+                        });
+                    })
+                })
+                .collect();
+            let rows = options
+                .iter()
+                .enumerate()
+                .map(|(ix, &takeover)| {
+                    let selected = connect.takeover == takeover;
+                    option_row(
+                        ix,
+                        takeover,
+                        selected,
+                        (focused && selected, keys && selected),
+                        Rc::clone(&on_pick[ix]),
                     )
-                    .child(div().flex_1().min_w_0().child(note.into_owned())),
-            )
-            .child(connect_checks(connect, &page));
+                })
+                .collect();
+            let at = options.iter().position(|t| *t == connect.takeover);
+            let group = panel::radio_group_with(
+                "welcome-takeover",
+                t!("onboarding.connect_title"),
+                &focus,
+                on_pick,
+                at,
+                rows,
+            );
+            let note = if connect.takeover.needs_background() {
+                t!("onboarding.registry_note")
+            } else {
+                t!("onboarding.registry_none")
+            };
+            div()
+                .flex()
+                .flex_col()
+                .gap(theme::s_12())
+                .child(group)
+                .child(
+                    div()
+                        .flex()
+                        .items_start()
+                        .gap(theme::s_8())
+                        .text_size(theme::fs_12())
+                        .text_color(theme::text_muted())
+                        .child(
+                            svg()
+                                .path(Icon::Info.path())
+                                .flex_none()
+                                .mt(theme::s_2())
+                                .size(theme::icon_sm())
+                                .text_color(theme::text_muted()),
+                        )
+                        .child(div().flex_1().min_w_0().child(note.into_owned())),
+                )
+                .child(connect_checks(connect, &page))
+                .into_any_element()
+        };
         section_frame(
             Section::Connect,
             (
